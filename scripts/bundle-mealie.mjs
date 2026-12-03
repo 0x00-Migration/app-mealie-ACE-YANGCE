@@ -405,6 +405,9 @@ function bundleFrontend() {
   }
 
   console.log(`Bundled frontend/: ${formatMB(dirSizeBytes(dstFrontend))} (0 Service Workers verified)`);
+
+  // Package local static Kitchen Studio (/_studio) & acde-actions.js inside vendor/mealie/frontend/_studio/
+  run('node', [path.join(SCRIPT_DIR, 'build-studio.mjs')], PROJECT_ROOT);
 }
 
 function dereferenceAllSymlinks(dir) {

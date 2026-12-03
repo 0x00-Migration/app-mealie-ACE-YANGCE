@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Mealie Kitchen Studio</title>
+  <link rel="stylesheet" href="/_studio/studio.css" />
+  <script defer src="/_studio/studio.js"></script>
+</head>
+<body>
+  <header class="studio-header">
+    <div class="brand-wrap">
+      <div class="brand-mark" aria-hidden="true">M</div>
+      <div>
+        <h1 id="studio-title" class="studio-title">Mealie 厨房工作台</h1>
+        <p id="studio-subtitle" class="studio-subtitle">快捷预设菜谱、智能分类采购、备份迁移与实时运行监控</p>
+      </div>
+    </div>
+    <nav class="header-actions" aria-label="Studio Navigation">
+      <a id="link-back-mealie" class="btn btn-secondary" href="/">返回 Mealie 主界面</a>
+      <button id="btn-lang-toggle" type="button" class="btn btn-outline" aria-label="Switch language">中文 / EN</button>
+    </nav>
+  </header>
+
+  <main class="studio-main">
+    <div id="studio-tabs" class="tab-bar" role="tablist" aria-label="Kitchen Studio Features">
+      <button id="tab-presets" type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-presets" data-tab="presets">1. 预设菜谱与一周速排</button>
+      <button id="tab-shopping" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-shopping" data-tab="shopping">2. 智能购物清单</button>
+      <button id="tab-backup" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-backup" data-tab="backup">3. 备份与导入导出</button>
+      <button id="tab-health" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-health" data-tab="health">4. 运行监控</button>
+    </div>
+
+    <div id="status-banner" class="banner banner-info" role="status" aria-live="polite" hidden></div>
+    <div id="error-banner" class="banner banner-error" role="alert" aria-live="assertive" hidden></div>
+
+    <!-- TAB 1: Presets & Week Planner -->
+    <section id="panel-presets" class="tab-panel" role="tabpanel" aria-labelledby="tab-presets">
+      <div class="panel-toolbar">
+        <div>
+          <h2 id="h-presets" class="section-title">家常预设菜谱库与一周膳食速排</h2>
+          <p id="p-presets" class="section-desc">内置 6 道中/西经典家常菜（自动生成配图），支持一键入库并自动排满本周午餐与晚餐。</p>
+        </div>
+        <div class="toolbar-buttons">
+          <button id="btn-import-all-presets" type="button" class="btn btn-secondary">一键导入全部预设</button>
+          <button id="btn-auto-plan-week" type="button" class="btn btn-primary">一键排满本周膳食计划</button>
+        </div>
+      </div>
+
+      <div id="presets-grid" class="presets-grid" aria-live="polite"></div>
+
+      <div class="card mt-20">
+        <div class="card-head">
+          <h3 id="h-week-schedule" class="card-title">本周膳食排期总览</h3>
+          <span id="week-range-badge" class="pill pill-neutral"></span>
+        </div>
+        <div id="week-schedule-list" class="schedule-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Smart Shopping -->
+    <section id="panel-shopping" class="tab-panel" role="tabpanel" aria-labelledby="tab-shopping" hidden>
+      <div class="panel-toolbar">
+        <div>
+          <h2 id="h-shopping" class="section-title">智能购物清单分类聚合与一键导出</h2>
+          <p id="p-shopping" class="section-desc">自动将清单食材归类为蔬果生鲜、肉蛋奶、调味干货与其他，实时同步勾选状态并支持导出采购单。</p>
+        </div>
+        <div class="toolbar-buttons">
+          <label for="select-shopping-list" id="lbl-select-list" class="sr-only">选择购物清单</label>
+          <select id="select-shopping-list" class="select-input" aria-label="选择购物清单"></select>
+          <button id="btn-generate-from-plan" type="button" class="btn btn-primary">从本周膳食计划生成清单</button>
+          <button id="btn-copy-shopping-md" type="button" class="btn btn-secondary">复制 Markdown 采购单</button>
+          <button id="btn-download-shopping-md" type="button" class="btn btn-outline">下载 .md</button>
+        </div>
+      </div>
+
+      <div class="card progress-card">
+        <div class="progress-head">
+          <span id="shopping-progress-label" class="progress-label">采购进度</span>
+          <span id="shopping-progress-stat" class="progress-stat">0 / 0 (0%)</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="shopping-progressbar" aria-label="Shopping completion progress">
+          <div id="shopping-progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="shopping-categories-grid" class="categories-grid mt-16"></div>
+    </section>
+
+    <!-- TAB 3: Backup & I/O -->
+    <section id="panel-backup" class="tab-panel" role="tabpanel" aria-labelledby="tab-backup" hidden>
+      <div class="panel-toolbar">
+        <div>
+          <h2 id="h-backup" class="section-title">菜谱与膳食计划 JSON / Markdown 备份迁移中心</h2>
+          <p id="p-backup" class="section-desc">导出全部菜谱与本周计划为标准 dopame-mealie-backup/v1 JSON 或可打印 Markdown，并支持校验导入恢复。</p>
+        </div>
+        <div class="toolbar-buttons">
+          <button id="btn-export-backup" type="button" class="btn btn-primary">生成最新备份</button>
+          <button id="btn-download-json" type="button" class="btn btn-secondary">下载 JSON 备份</button>
+          <button id="btn-download-menu-md" type="button" class="btn btn-outline">下载周菜单 Markdown</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h3 id="h-export-preview" class="card-title">备份导出预览</h3>
+            <span id="export-stats-badge" class="pill pill-neutral"></span>
+          </div>
+          <label for="backup-export-json" id="lbl-export-json" class="field-label">JSON 备份内容（dopame-mealie-backup/v1）</label>
+          <textarea id="backup-export-json" class="code-area" rows="10" readonly></textarea>
+
+          <label for="backup-export-md" id="lbl-export-md" class="field-label mt-12">Markdown 周菜单预览</label>
+          <textarea id="backup-export-md" class="code-area" rows="8" readonly></textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 id="h-import-restore" class="card-title">粘贴 JSON 校验并导入恢复</h3>
+            <button id="btn-load-sample-import" type="button" class="btn btn-outline btn-sm">填充示例菜谱 JSON</button>
+          </div>
+          <label for="backup-import-json" id="lbl-import-json" class="field-label">粘贴 dopame-mealie-backup/v1 JSON 数据</label>
+          <textarea id="backup-import-json" class="code-area" rows="12" placeholder='{"schema":"dopame-mealie-backup/v1","recipes":[...]}'></textarea>
+          <div class="mt-12 row-end">
+            <button id="btn-import-backup" type="button" class="btn btn-primary">校验并导入菜谱</button>
+          </div>
+          <div id="import-result-box" class="result-box mt-12" role="status" aria-live="polite" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: System Health -->
+    <section id="panel-health" class="tab-panel" role="tabpanel" aria-labelledby="tab-health" hidden>
+      <div class="panel-toolbar">
+        <div>
+          <h2 id="h-health" class="section-title">Mealie 实时运行监控与存储面板</h2>
+          <p id="p-health" class="section-desc">实时查看 FastAPI 状态、AF_UNIX Socket、SQLite WAL 体积、菜谱图片占用与后端日志。</p>
+        </div>
+        <div class="toolbar-buttons">
+          <button id="switch-auto-refresh" type="button" role="switch" aria-checked="false" class="switch-btn">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span id="lbl-auto-refresh">5 秒自动刷新</span>
+          </button>
+          <button id="btn-refresh-health" type="button" class="btn btn-secondary">立即刷新</button>
+          <button id="btn-restart-backend" type="button" class="btn btn-danger">重启 FastAPI 后端</button>
+        </div>
+      </div>
+
+      <div id="health-metrics-grid" class="metrics-grid"></div>
+
+      <div class="card mt-16">
+        <div class="card-head">
+          <h3 id="h-recent-logs" class="card-title">FastAPI 最近运行日志摘要</h3>
+          <span id="health-checked-at" class="pill pill-neutral"></span>
+        </div>
+        <pre id="health-logs-pre" class="logs-pre" aria-label="FastAPI recent logs"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    if (window.location.hostname === 'acde.local') {
+      var s = document.createElement('script');
+      s.type = 'module';
+      s.src = '/_studio/acde-actions.js';
+      document.head.appendChild(s);
+    }
+  </script>
+</body>
+</html>

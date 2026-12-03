@@ -14,19 +14,58 @@ concurrency:
 
 env:
   ACDEV_VERSION: 1.2.3
+  NODE_VERSION: 22.23.5
+  PNPM_VERSION: 12.24.0
+  npm_config_manage_package_manager_versions: "false"
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NUXT_TELEMETRY_DISABLED: "1"
 
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install pnpm ${{ env.PNPM_VERSION }}
+        run: |
+          npm install -g "pnpm@${PNPM_VERSION}"
+          pnpm --version
+
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
+
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/uv" --version
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-mealie-v3.32.0-${{ hashFiles('patches/*.patch') }}
+          restore-keys: |
+            pnpm-store-mealie-v3.32.0-
+
+      - name: Cache uv wheels, standalone Python 3.14, and NLTK data
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.local/share/uv/python
+            ~/.cache/mealie-migration
+          key: uv-mealie-v3.32.0-py314-${{ hashFiles('scripts/bundle-mealie.mjs', 'patches/*.patch') }}
+          restore-keys: |
+            uv-mealie-v3.32.0-py314-
 
       - name: Install acdev ${{ env.ACDEV_VERSION }}
         run: |
@@ -53,12 +92,21 @@ jobs:
 
       - run: acdev --version
       - run: bun install --frozen-lockfile
+
+      - name: Prepare upstream Mealie and bundle Linux x86_64 runtime (vendor/mealie)
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: node scripts/prepare-upstream.mjs
+
       - run: acdev check --platform linux
       - run: acdev build
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         with:
           name: package-${{ github.sha }}
           path: .acde/
           include-hidden-files: true
+          compression-level: 1
           retention-days: 30

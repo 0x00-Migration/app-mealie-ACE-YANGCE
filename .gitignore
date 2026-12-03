@@ -1,2 +1,8 @@
 node_modules/
 .acde/
+upstream/
+vendor/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

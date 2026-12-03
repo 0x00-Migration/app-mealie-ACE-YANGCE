@@ -44,10 +44,10 @@ function capture(cmd, args, cwd) {
   return execFileSync(cmd, args, { cwd, encoding: 'utf8' }).trim();
 }
 
-function isPatchAlreadyApplied(patchPath) {
+function canApplyForward(patchPath) {
   const patchContent = fs.readFileSync(patchPath);
   try {
-    execFileSync('patch', ['-d', UPSTREAM_DIR, '-p1', '--batch', '--reverse', '--dry-run'], {
+    execFileSync('patch', ['-d', UPSTREAM_DIR, '-p1', '--batch', '--forward', '--dry-run'], {
       input: patchContent,
       stdio: ['pipe', 'ignore', 'ignore'],
     });
@@ -57,7 +57,20 @@ function isPatchAlreadyApplied(patchPath) {
   }
 }
 
-function applyPatches() {
+function isPatchAlreadyApplied(patchPath) {
+  const patchContent = fs.readFileSync(patchPath);
+  try {
+    execFileSync('patch', ['-d', UPSTREAM_DIR, '-p1', '--force', '--reverse', '--dry-run'], {
+      input: patchContent,
+      stdio: ['pipe', 'ignore', 'ignore'],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function applyPatches(freshClone = false) {
   if (!fs.existsSync(PATCHES_DIR)) return;
   const patchFiles = fs
     .readdirSync(PATCHES_DIR)
@@ -66,7 +79,7 @@ function applyPatches() {
 
   for (const patchFile of patchFiles) {
     const fullPath = path.join(PATCHES_DIR, patchFile);
-    if (isPatchAlreadyApplied(fullPath)) {
+    if (!freshClone && !canApplyForward(fullPath) && isPatchAlreadyApplied(fullPath)) {
       console.log(`=== Patch already applied: ${patchFile} ===`);
       continue;
     }
@@ -77,12 +90,22 @@ function applyPatches() {
       stdio: ['pipe', 'inherit', 'inherit'],
     });
   }
+
+  // Post-patch assertions (guards against silent patch skips across GNU/BSD patch)
+  const nuxtConfig = fs.readFileSync(path.join(UPSTREAM_DIR, 'frontend', 'nuxt.config.ts'), 'utf8');
+  if (nuxtConfig.includes('@vite-pwa/nuxt')) {
+    throw new Error('Post-patch check failed: @vite-pwa/nuxt is still present in upstream/frontend/nuxt.config.ts');
+  }
+  const securityPy = fs.readFileSync(path.join(UPSTREAM_DIR, 'mealie', 'core', 'security', 'security.py'), 'utf8');
+  if (/^from mealie\.core\.security\.providers\.ldap_provider import LDAPProvider/m.test(securityPy)) {
+    throw new Error('Post-patch check failed: top-level LDAPProvider import still present in security.py');
+  }
 }
 
 function prepareCleanUpstream() {
   if (!CLEAN && fs.existsSync(path.join(UPSTREAM_DIR, 'pyproject.toml')) && fs.existsSync(path.join(UPSTREAM_DIR, 'mealie'))) {
     console.log('=== upstream/ already present, reusing existing directory (pass --clean to re-clone) ===');
-    applyPatches();
+    applyPatches(false);
     return;
   }
 
@@ -111,7 +134,7 @@ function prepareCleanUpstream() {
   console.log('=== Stripping upstream/.git ===');
   fs.rmSync(path.join(UPSTREAM_DIR, '.git'), { recursive: true, force: true });
 
-  applyPatches();
+  applyPatches(true);
 }
 
 function buildFrontend() {
